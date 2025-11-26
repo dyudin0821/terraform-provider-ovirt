@@ -18,6 +18,10 @@ install: build
 	mkdir -p ~/.terraform.d/plugins/${HOSTNAME}/${NAMESPACE}/${NAME}/${VERSION}/${OS_ARCH}
 	mv ${BINARY} ~/.terraform.d/plugins/${HOSTNAME}/${NAMESPACE}/${NAME}/${VERSION}/${OS_ARCH}
 
+install-local: build
+	mkdir -p $$(go env GOPATH)/bin
+	cp ${BINARY} $$(go env GOPATH)/bin/${BINARY}
+
 test:
 	go test $(TEST) || exit 1
 	echo $(TEST) | xargs -t -n4 go test $(TESTARGS) -timeout=120m -parallel=4

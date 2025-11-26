@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"strings"
 
+	ovirtclient "github.com/dyudin0821/go-ovirt-client/v3"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
-	ovirtclient "github.com/ovirt/go-ovirt-client/v3"
 )
 
 var vmSchema = map[string]*schema.Schema{
@@ -276,6 +276,27 @@ var vmSchema = map[string]*schema.Schema{
 		ForceNew:         true,
 		Description:      "Sets the HugePages setting for the VM. Must be one of: " + strings.Join(vmHugePagesValues(), ", "),
 		ValidateDiagFunc: validateHugePages,
+	},
+	"boot": {
+		Type:        schema.TypeList,
+		Optional:    true,
+		MaxItems:    1,
+		Description: "Boot configuration for the VM.",
+		Elem: &schema.Resource{
+			Schema: map[string]*schema.Schema{
+				"devices": {
+					Type:        schema.TypeList,
+					Optional:    true,
+					Computed:    true,
+					MaxItems:    3,
+					Description: "Ordered list of boot devices. Valid values: 'cdrom', 'hd', 'network'",
+					Elem: &schema.Schema{
+						Type:             schema.TypeString,
+						ValidateDiagFunc: validateBootDevice,
+					},
+				},
+			},
+		},
 	},
 }
 
@@ -614,11 +635,44 @@ func handleVMOSType(
 	params ovirtclient.BuildableVMParameters,
 	diags diag.Diagnostics,
 ) diag.Diagnostics {
+	osParams := ovirtclient.NewVMOSParameters()
+	hasOSParams := false
+
+	// Handle os_type
 	if osType, ok := data.GetOk("os_type"); ok {
-		osParams, err := ovirtclient.NewVMOSParameters().WithType(osType.(string))
+		var err error
+		osParams, err = osParams.WithType(osType.(string))
 		if err != nil {
 			diags = append(diags, errorToDiag("add OS type to VM", err))
 		}
+		hasOSParams = true
+	}
+
+	// Handle boot devices
+	if bootConfig, ok := data.GetOk("boot"); ok {
+		bootList := bootConfig.([]interface{})
+		if len(bootList) > 0 {
+			bootMap := bootList[0].(map[string]interface{})
+			if bootDevicesRaw, ok := bootMap["devices"]; ok {
+				bootDevicesList := bootDevicesRaw.([]interface{})
+				if len(bootDevicesList) > 0 {
+					bootDevices := make([]ovirtclient.BootDevice, len(bootDevicesList))
+					for i, deviceRaw := range bootDevicesList {
+						deviceStr := deviceRaw.(string)
+						bootDevices[i] = ovirtclient.BootDevice(deviceStr)
+					}
+					var err error
+					osParams, err = osParams.WithBootDevices(bootDevices)
+					if err != nil {
+						diags = append(diags, errorToDiag("set boot devices", err))
+					}
+					hasOSParams = true
+				}
+			}
+		}
+	}
+
+	if hasOSParams {
 		params.WithOS(osParams)
 	}
 	return diags
@@ -842,7 +896,7 @@ func getNicConfiguration(data interface{}, diags diag.Diagnostics) (*ovirtclient
 		return nil, diags
 	}
 
-	resultIPConfiguration, diags := getIPConfiguration(nicIpv4, "ipv4", ovirtclient.IPVERSION_V4, diags, diag.Error)
+	resultIPConfiguration, diags := getIPConfiguration(nicIpv4, "ipv4", ovirtclient.IPVersionV4, diags, diag.Error)
 	if resultIPConfiguration == nil {
 		return nil, diags
 	}
@@ -851,7 +905,7 @@ func getNicConfiguration(data interface{}, diags diag.Diagnostics) (*ovirtclient
 
 	nicIpv6, ok := nicConfigurationMap["ipv6"]
 	if ok {
-		resultIP6Configuration, diags := getIPConfiguration(nicIpv6, "ipv6", ovirtclient.IPVERSION_V6, diags, diag.Warning)
+		resultIP6Configuration, diags := getIPConfiguration(nicIpv6, "ipv6", ovirtclient.IPVersionV6, diags, diag.Warning)
 		if resultIP6Configuration != nil {
 			result.WithIPV6(*resultIP6Configuration)
 		}
@@ -860,7 +914,7 @@ func getNicConfiguration(data interface{}, diags diag.Diagnostics) (*ovirtclient
 	return &result, diags
 }
 
-func getIPConfiguration(nicIpv4 interface{}, key string, ipVersion ovirtclient.IpVersion, diags diag.Diagnostics, severity diag.Severity) (*ovirtclient.IP, diag.Diagnostics) {
+func getIPConfiguration(nicIpv4 interface{}, key string, ipVersion ovirtclient.IPVersion, diags diag.Diagnostics, severity diag.Severity) (*ovirtclient.IP, diag.Diagnostics) {
 	ipConfigurations, ok := nicIpv4.([]interface{})
 	if !ok {
 		diags = append(
@@ -992,6 +1046,20 @@ func vmResourceUpdate(vm ovirtclient.VMData, data *schema.ResourceData) diag.Dia
 	if pp, ok := vm.PlacementPolicy(); ok {
 		diags = setResourceField(data, "placement_policy_host_ids", pp.HostIDs(), diags)
 		diags = setResourceField(data, "placement_policy_affinity", pp.Affinity(), diags)
+	}
+	os := vm.OS()
+	bootDevices := os.BootDevices()
+	if len(bootDevices) > 0 {
+		bootDeviceStrings := make([]string, len(bootDevices))
+		for i, device := range bootDevices {
+			bootDeviceStrings[i] = string(device)
+		}
+		bootConfig := []interface{}{
+			map[string]interface{}{
+				"devices": bootDeviceStrings,
+			},
+		}
+		diags = setResourceField(data, "boot", bootConfig, diags)
 	}
 	return diags
 }

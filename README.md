@@ -10,7 +10,7 @@ This provider can be used with Terraform 0.13+ from the Terraform registry:
 terraform {
   required_providers {
     ovirt = {
-      source = "ovirt/ovirt"
+      source = "dyudin0821/ovirt"
     }
   }
 }
@@ -22,7 +22,7 @@ provider "ovirt" {
 
 ## Documentation
 
-The detailed documentation can be found in the [Terraform registry](https://registry.terraform.io/providers/ovirt/ovirt/latest/docs).
+The detailed documentation can be found in the [Terraform registry](https://registry.terraform.io/providers/dyudin0821/ovirt/latest/docs).
 
 ## Contributing
 

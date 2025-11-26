@@ -21,6 +21,13 @@ resource "ovirt_vm" "test" {
   comment     = "Hello world!"
   cluster_id  = var.cluster_id
   template_id = data.ovirt_blank_template.blank.id
+  
+  # Boot configuration (optional)
+  boot {
+    # Ordered list of boot devices (max 3)
+    # Valid values: "hd", "cdrom", "network"
+    devices = ["hd", "network"]
+  }
 }
 ```
 
@@ -35,6 +42,7 @@ resource "ovirt_vm" "test" {
 
 ### Optional
 
+- `boot` (Block List, Max: 1) Boot configuration for the VM. (see [below for nested schema](#nestedblock--boot))
 - `clone` (Boolean) If true, the VM is cloned from the template instead of linked. As a result, the template can be removed and the VM still exists.
 - `comment` (String) User-provided comment for the VM.
 - `cpu_cores` (Number) Number of CPU cores to allocate to the VM. If set, cpu_threads and cpu_sockets must also be specified.
@@ -63,6 +71,14 @@ resource "ovirt_vm" "test" {
 		This field yields the same value as "template_id" unless the "clone" field is set to true. In this case the blank template id is returned.
 - `id` (String) oVirt ID of this VM.
 - `status` (String) Status of the virtual machine. One of: `down`, `image_locked`, `migrating`, `not_responding`, `paused`, `powering_down`, `powering_up`, `reboot_in_progress`, `restoring_state`, `saving_state`, `suspended`, `unassigned`, `unknown`, `up`, `wait_for_launch`.
+
+<a id="nestedblock--boot"></a>
+### Nested Schema for `boot`
+
+Optional:
+
+- `devices` (List of String, Max: 3) Ordered list of boot devices. Valid values: 'cdrom', 'hd', 'network'. The order determines boot priority.
+
 
 <a id="nestedblock--initialization_nic"></a>
 ### Nested Schema for `initialization_nic`

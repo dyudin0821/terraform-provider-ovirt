@@ -8,11 +8,11 @@ import (
 	"strings"
 	"testing"
 
+	ovirtclient "github.com/dyudin0821/go-ovirt-client/v3"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/resource"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 	ovirtclientlog "github.com/ovirt/go-ovirt-client-log/v3"
-	ovirtclient "github.com/ovirt/go-ovirt-client/v3"
 )
 
 func TestVMResource(t *testing.T) {
@@ -820,11 +820,16 @@ func (t *testVM) Status() ovirtclient.VMStatus {
 }
 
 type testOS struct {
-	t string
+	t           string
+	bootDevices []ovirtclient.BootDevice
 }
 
 func (t testOS) Type() string {
 	return t.t
+}
+
+func (t testOS) BootDevices() []ovirtclient.BootDevice {
+	return t.bootDevices
 }
 
 func TestVMResourceUpdate(t *testing.T) {

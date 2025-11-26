@@ -3,13 +3,13 @@ module github.com/ovirt/terraform-provider-ovirt/v2
 go 1.24.5
 
 require (
+	github.com/dyudin0821/go-ovirt-client/v3 v3.3.1
 	github.com/hashicorp/go-cty v1.5.0
 	github.com/hashicorp/go-version v1.7.0
 	github.com/hashicorp/terraform-plugin-docs v0.22.0
 	github.com/hashicorp/terraform-plugin-log v0.9.0
 	github.com/hashicorp/terraform-plugin-sdk/v2 v2.37.0
 	github.com/ovirt/go-ovirt-client-log/v3 v3.0.0
-	github.com/ovirt/go-ovirt-client/v3 v3.2.0
 )
 
 require (

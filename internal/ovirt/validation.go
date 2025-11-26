@@ -8,11 +8,11 @@ import (
 	"runtime"
 	"strings"
 
+	ovirtclient "github.com/dyudin0821/go-ovirt-client/v3"
 	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/go-version"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
-	ovirtclient "github.com/ovirt/go-ovirt-client/v3"
 )
 
 func validateDiskSize(i interface{}, path cty.Path) diag.Diagnostics {
@@ -340,4 +340,24 @@ func validateHugePages(i interface{}, path cty.Path) diag.Diagnostics {
 		}
 	}
 	return nil
+}
+
+func validateBootDevice(i interface{}, path cty.Path) diag.Diagnostics {
+	device := i.(string)
+	validDevices := []string{"cdrom", "hd", "network"}
+
+	for _, validDevice := range validDevices {
+		if device == validDevice {
+			return nil
+		}
+	}
+
+	return diag.Diagnostics{
+		diag.Diagnostic{
+			Severity:      diag.Error,
+			Summary:       "Invalid boot device",
+			Detail:        fmt.Sprintf("Boot device must be one of: %s. Got: %s", strings.Join(validDevices, ", "), device),
+			AttributePath: path,
+		},
+	}
 }

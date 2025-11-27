@@ -4,10 +4,10 @@ import (
 	"context"
 	"fmt"
 
+	ovirtclient "github.com/dyudin0821/go-ovirt-client/v3"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	ovirtclientlog "github.com/ovirt/go-ovirt-client-log/v3"
-	ovirtclient "github.com/dyudin0821/go-ovirt-client/v3"
 )
 
 func init() {
@@ -128,6 +128,7 @@ func (p *provider) getProvider() *schema.Provider {
 			"ovirt_disk_from_image":          p.diskFromImageResource(),
 			"ovirt_disk_attachment":          p.diskAttachmentResource(),
 			"ovirt_disk_attachments":         p.diskAttachmentsResource(),
+			"ovirt_cdrom_attachment":         p.cdromAttachmentResource(),
 			"ovirt_nic":                      p.nicResource(),
 			"ovirt_tag":                      p.tagResource(),
 			"ovirt_template":                 p.templateResource(),
@@ -135,11 +136,18 @@ func (p *provider) getProvider() *schema.Provider {
 		DataSourcesMap: map[string]*schema.Resource{
 			"ovirt_blank_template":            p.blankTemplateDataSource(),
 			"ovirt_disk_attachments":          p.diskAttachmentsDataSource(),
+			"ovirt_disks":                     p.disksDataSource(),
 			"ovirt_template_disk_attachments": p.templateDiskAttachmentsDataSource(),
 			"ovirt_cluster_hosts":             p.clusterHostsDataSource(),
 			"ovirt_templates":                 p.templatesDataSource(),
 			"ovirt_affinity_group":            p.affinityGroupDataSource(),
 			"ovirt_wait_for_ip":               p.waitForIPDataSource(),
+			"ovirt_clusters":                  p.clustersDataSource(),
+			"ovirt_datacenters":               p.datacentersDataSource(),
+			"ovirt_networks":                  p.networksDataSource(),
+			"ovirt_vnic_profiles":             p.vnicProfilesDataSource(),
+			"ovirt_storage_domains":           p.storageDomainsDataSource(),
+			"ovirt_storage_domain_files":      p.storageDomainFilesDataSource(),
 		},
 	}
 }

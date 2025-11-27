@@ -822,6 +822,9 @@ func (t *testVM) Status() ovirtclient.VMStatus {
 type testOS struct {
 	t           string
 	bootDevices []ovirtclient.BootDevice
+	cmdline     *string
+	kernel      *string
+	initrd      *string
 }
 
 func (t testOS) Type() string {
@@ -830,6 +833,26 @@ func (t testOS) Type() string {
 
 func (t testOS) BootDevices() []ovirtclient.BootDevice {
 	return t.bootDevices
+}
+
+func (t testOS) Cmdline() *string {
+	return t.cmdline
+}
+
+func (t testOS) CustomKernelCmdline() *string {
+	return nil
+}
+
+func (t testOS) Kernel() *string {
+	return t.kernel
+}
+
+func (t testOS) Initrd() *string {
+	return t.initrd
+}
+
+func (t testOS) ReportedKernelCmdline() *string {
+	return nil
 }
 
 func TestVMResourceUpdate(t *testing.T) {

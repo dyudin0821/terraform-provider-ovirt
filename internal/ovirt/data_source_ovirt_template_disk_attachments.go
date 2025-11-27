@@ -6,9 +6,9 @@ import (
 	"fmt"
 	"strings"
 
+	ovirtclient "github.com/dyudin0821/go-ovirt-client/v3"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
-	ovirtclient "github.com/dyudin0821/go-ovirt-client/v3"
 )
 
 func (p *provider) templateDiskAttachmentsDataSource() *schema.Resource {
@@ -22,7 +22,7 @@ func (p *provider) templateDiskAttachmentsDataSource() *schema.Resource {
 				ValidateDiagFunc: validateUUID,
 			},
 			"disk_attachments": {
-				Type:     schema.TypeSet,
+				Type:     schema.TypeList,
 				Computed: true,
 				Elem: &schema.Resource{
 					Schema: map[string]*schema.Schema{

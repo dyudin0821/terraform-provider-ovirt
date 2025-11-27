@@ -31,7 +31,7 @@ output "attachment_set" {
 
 ### Read-Only
 
-- `hosts` (Set of Object) (see [below for nested schema](#nestedatt--hosts))
+- `hosts` (List of Object) (see [below for nested schema](#nestedatt--hosts))
 - `id` (String) The ID of this resource.
 
 <a id="nestedatt--hosts"></a>

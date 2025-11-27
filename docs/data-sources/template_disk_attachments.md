@@ -33,7 +33,7 @@ output "attachment_list" {
 
 ### Read-Only
 
-- `disk_attachments` (Set of Object) (see [below for nested schema](#nestedatt--disk_attachments))
+- `disk_attachments` (List of Object) (see [below for nested schema](#nestedatt--disk_attachments))
 - `id` (String) The ID of this resource.
 
 <a id="nestedatt--disk_attachments"></a>

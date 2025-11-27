@@ -18,7 +18,7 @@ func (p *provider) clusterHostsDataSource() *schema.Resource {
 				ValidateDiagFunc: validateUUID,
 			},
 			"hosts": {
-				Type:     schema.TypeSet,
+				Type:     schema.TypeList,
 				Computed: true,
 				Elem: &schema.Resource{
 					Schema: map[string]*schema.Schema{

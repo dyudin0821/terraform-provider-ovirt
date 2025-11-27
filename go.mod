@@ -3,7 +3,7 @@ module github.com/ovirt/terraform-provider-ovirt/v2
 go 1.24.5
 
 require (
-	github.com/dyudin0821/go-ovirt-client/v3 v3.3.1
+	github.com/dyudin0821/go-ovirt-client/v3 v3.5.0
 	github.com/hashicorp/go-cty v1.5.0
 	github.com/hashicorp/go-version v1.7.0
 	github.com/hashicorp/terraform-plugin-docs v0.22.0

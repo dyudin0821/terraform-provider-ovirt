@@ -77,7 +77,10 @@ resource "ovirt_vm" "test" {
 
 Optional:
 
-- `devices` (List of String, Max: 3) Ordered list of boot devices. Valid values: 'cdrom', 'hd', 'network'. The order determines boot priority.
+- `devices` (List of String) Ordered list of boot devices. Valid values: 'cdrom', 'hd', 'network'
+- `initrd_path` (String) Path to custom initial ramdisk on ISO storage domain (Linux only). Example: iso://initramfs-3.10.0-514.6.1.el7.x86_64.img
+- `kernel_cmdline` (String) Custom kernel parameters for starting the virtual machine (Linux only).
+- `kernel_path` (String) Path to custom kernel on ISO storage domain (Linux only). Example: iso://vmlinuz-3.10.0-514.6.1.el7.x86_64
 
 
 <a id="nestedblock--initialization_nic"></a>

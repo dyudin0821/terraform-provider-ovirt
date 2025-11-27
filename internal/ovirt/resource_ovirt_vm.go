@@ -287,13 +287,30 @@ var vmSchema = map[string]*schema.Schema{
 				"devices": {
 					Type:        schema.TypeList,
 					Optional:    true,
-					Computed:    true,
 					MaxItems:    3,
 					Description: "Ordered list of boot devices. Valid values: 'cdrom', 'hd', 'network'",
 					Elem: &schema.Schema{
 						Type:             schema.TypeString,
 						ValidateDiagFunc: validateBootDevice,
 					},
+				},
+				"kernel_cmdline": {
+					Type:        schema.TypeString,
+					Optional:    true,
+					ForceNew:    true,
+					Description: "Custom kernel parameters for starting the virtual machine (Linux only).",
+				},
+				"kernel_path": {
+					Type:        schema.TypeString,
+					Optional:    true,
+					ForceNew:    true,
+					Description: "Path to custom kernel on ISO storage domain (Linux only). Example: iso://vmlinuz-3.10.0-514.6.1.el7.x86_64",
+				},
+				"initrd_path": {
+					Type:        schema.TypeString,
+					Optional:    true,
+					ForceNew:    true,
+					Description: "Path to custom initial ramdisk on ISO storage domain (Linux only). Example: iso://initramfs-3.10.0-514.6.1.el7.x86_64.img",
 				},
 			},
 		},
@@ -648,11 +665,43 @@ func handleVMOSType(
 		hasOSParams = true
 	}
 
-	// Handle boot devices
+	// Handle boot configuration (including kernel params and boot devices)
 	if bootConfig, ok := data.GetOk("boot"); ok {
 		bootList := bootConfig.([]interface{})
 		if len(bootList) > 0 {
 			bootMap := bootList[0].(map[string]interface{})
+
+			// Handle kernel cmdline
+			if cmdline, ok := bootMap["kernel_cmdline"].(string); ok && cmdline != "" {
+				var err error
+				osParams, err = osParams.WithCmdline(cmdline)
+				if err != nil {
+					diags = append(diags, errorToDiag("set kernel cmdline", err))
+				}
+				hasOSParams = true
+			}
+
+			// Handle kernel path
+			if kernelPath, ok := bootMap["kernel_path"].(string); ok && kernelPath != "" {
+				var err error
+				osParams, err = osParams.WithKernel(kernelPath)
+				if err != nil {
+					diags = append(diags, errorToDiag("set kernel path", err))
+				}
+				hasOSParams = true
+			}
+
+			// Handle initrd path
+			if initrdPath, ok := bootMap["initrd_path"].(string); ok && initrdPath != "" {
+				var err error
+				osParams, err = osParams.WithInitrd(initrdPath)
+				if err != nil {
+					diags = append(diags, errorToDiag("set initrd path", err))
+				}
+				hasOSParams = true
+			}
+
+			// Handle boot devices
 			if bootDevicesRaw, ok := bootMap["devices"]; ok {
 				bootDevicesList := bootDevicesRaw.([]interface{})
 				if len(bootDevicesList) > 0 {
@@ -1037,8 +1086,10 @@ func vmResourceUpdate(vm ovirtclient.VMData, data *schema.ResourceData) diag.Dia
 	diags = setResourceField(data, "name", vm.Name(), diags)
 	diags = setResourceField(data, "comment", vm.Comment(), diags)
 	diags = setResourceField(data, "status", vm.Status(), diags)
-	if _, ok := data.GetOk("os_type"); ok || vm.OS().Type() != "other" {
-		diags = setResourceField(data, "os_type", vm.OS().Type(), diags)
+
+	os := vm.OS()
+	if _, ok := data.GetOk("os_type"); ok || os.Type() != "other" {
+		diags = setResourceField(data, "os_type", os.Type(), diags)
 	}
 	if _, ok := data.GetOk("vm_type"); ok {
 		diags = setResourceField(data, "vm_type", vm.VMType(), diags)
@@ -1047,19 +1098,47 @@ func vmResourceUpdate(vm ovirtclient.VMData, data *schema.ResourceData) diag.Dia
 		diags = setResourceField(data, "placement_policy_host_ids", pp.HostIDs(), diags)
 		diags = setResourceField(data, "placement_policy_affinity", pp.Affinity(), diags)
 	}
-	os := vm.OS()
-	bootDevices := os.BootDevices()
-	if len(bootDevices) > 0 {
-		bootDeviceStrings := make([]string, len(bootDevices))
-		for i, device := range bootDevices {
-			bootDeviceStrings[i] = string(device)
+
+	// Handle boot configuration (devices + kernel parameters)
+	// Only update boot block if it was specified in the configuration
+	if bootConfigRaw, ok := data.GetOk("boot"); ok {
+		bootList := bootConfigRaw.([]interface{})
+		if len(bootList) > 0 {
+			bootConfig := make(map[string]interface{})
+			configMap := bootList[0].(map[string]interface{})
+
+			// Only read devices from API if they were specified in config
+			if _, hasDevices := configMap["devices"]; hasDevices {
+				bootDevices := os.BootDevices()
+				if len(bootDevices) > 0 {
+					bootDeviceStrings := make([]string, len(bootDevices))
+					for i, device := range bootDevices {
+						bootDeviceStrings[i] = string(device)
+					}
+					bootConfig["devices"] = bootDeviceStrings
+				}
+			}
+
+			// Read kernel parameters from API
+			cmdline := os.Cmdline()
+			kernel := os.Kernel()
+			initrd := os.Initrd()
+
+			if cmdline != nil && *cmdline != "" {
+				bootConfig["kernel_cmdline"] = *cmdline
+			}
+			if kernel != nil && *kernel != "" {
+				bootConfig["kernel_path"] = *kernel
+			}
+			if initrd != nil && *initrd != "" {
+				bootConfig["initrd_path"] = *initrd
+			}
+
+			// Only set boot if there's something to set
+			if len(bootConfig) > 0 {
+				diags = setResourceField(data, "boot", []interface{}{bootConfig}, diags)
+			}
 		}
-		bootConfig := []interface{}{
-			map[string]interface{}{
-				"devices": bootDeviceStrings,
-			},
-		}
-		diags = setResourceField(data, "boot", bootConfig, diags)
 	}
 	return diags
 }
@@ -1088,6 +1167,7 @@ func (p *provider) vmUpdate(ctx context.Context, data *schema.ResourceData, _ in
 	client := p.client.WithContext(ctx)
 	diags := diag.Diagnostics{}
 	params := ovirtclient.UpdateVMParams()
+
 	if name, ok := data.GetOk("name"); ok {
 		_, err := params.WithName(name.(string))
 		if err != nil {
@@ -1114,6 +1194,30 @@ func (p *provider) vmUpdate(ctx context.Context, data *schema.ResourceData, _ in
 			)
 		}
 	}
+
+	// Handle boot devices update
+	if data.HasChange("boot") {
+		if bootConfig, ok := data.GetOk("boot"); ok {
+			bootList := bootConfig.([]interface{})
+			if len(bootList) > 0 {
+				bootMap := bootList[0].(map[string]interface{})
+
+				// Handle boot devices
+				if bootDevicesRaw, ok := bootMap["devices"]; ok {
+					bootDevicesList := bootDevicesRaw.([]interface{})
+					if len(bootDevicesList) > 0 {
+						bootDevices := make([]ovirtclient.BootDevice, len(bootDevicesList))
+						for i, deviceRaw := range bootDevicesList {
+							deviceStr := deviceRaw.(string)
+							bootDevices[i] = ovirtclient.BootDevice(deviceStr)
+						}
+						params = params.MustWithBootDevices(bootDevices)
+					}
+				}
+			}
+		}
+	}
+
 	if len(diags) > 0 {
 		return diags
 	}

@@ -47,8 +47,8 @@ github.com/cyphar/filepath-securejoin v0.4.1/go.mod h1:Sdj7gXlvMcPZsbhwhQ33GguGL
 github.com/davecgh/go-spew v1.1.0/go.mod h1:J7Y8YcW2NihsgmVo/mv3lAwl/skON4iLHjSsI+c5H38=
 github.com/davecgh/go-spew v1.1.1 h1:vj9j/u1bqnvCEfJOwUhtlOARqs3+rkHYY13jYWTU97c=
 github.com/davecgh/go-spew v1.1.1/go.mod h1:J7Y8YcW2NihsgmVo/mv3lAwl/skON4iLHjSsI+c5H38=
-github.com/dyudin0821/go-ovirt-client/v3 v3.3.1 h1:IBw0pQBqxcvWTndPEJB874vq9Vo3+90NZJUkH1x8Yq4=
-github.com/dyudin0821/go-ovirt-client/v3 v3.3.1/go.mod h1:gNUl5hr75hCwZSjUrcAsl5NuYs5O5t8qhoSo2M2v5mI=
+github.com/dyudin0821/go-ovirt-client/v3 v3.5.0 h1:sFTVJjkbJ1ornhdvzV6SaKurDKo304/FqDTozwvV/l8=
+github.com/dyudin0821/go-ovirt-client/v3 v3.5.0/go.mod h1:gNUl5hr75hCwZSjUrcAsl5NuYs5O5t8qhoSo2M2v5mI=
 github.com/emirpasic/gods v1.18.1 h1:FXtiHYKDGKCW2KzwZKx0iC0PQmdlorYgdFG9jPXJ1Bc=
 github.com/emirpasic/gods v1.18.1/go.mod h1:8tpGGwCnJ5H4r6BWwaV6OrWmMoPhUl5jm/FMNAnJvWQ=
 github.com/envoyproxy/go-control-plane v0.9.0/go.mod h1:YTl/9mNaCwkRvm6d1a2C3ymFceY/DCBVvsKhRF0iEA4=
